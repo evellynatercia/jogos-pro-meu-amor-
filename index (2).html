@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Jogos Educativos</title>
+
+<style>
+  :root{
+    --blue-1:#e6f2ff;
+    --blue-2:#d1e8ff;
+    --blue-3:#9fc7f7;
+    --blue-4:#5b9be6;
+    --blue-5:#0d4c80;
+    --text:#063b61;
+  }
+  body{
+    margin:0;
+    font-family:Inter, Arial, sans-serif;
+    background:linear-gradient(180deg,var(--blue-1),#eaf6ff);
+    color:var(--text);
+    padding:24px 12px;
+  }
+  .container{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:36px;}
+  .block{
+    background:var(--blue-2);
+    border-radius:12px;
+    padding:22px;
+    box-shadow:0 6px 22px rgba(14,80,130,0.12);
+    border:2px solid #bfe0ff;
+  }
+  h2{text-align:center;color:var(--blue-5);margin:0 0 14px 0;}
+
+  button{
+    background:var(--blue-4);
+    color:white;
+    border:none;
+    padding:10px 14px;
+    border-radius:8px;
+    cursor:pointer;
+    font-weight:600;
+  }
+  button.secondary{background:transparent;color:var(--blue-5);border:2px solid var(--blue-3)}
+  
+  /* FORCA */
+  #forcaWrap{display:flex;gap:20px;justify-content:center;flex-wrap:wrap;}
+  #scaffold{
+    width:220px;
+    background:#f5faff;
+    padding:12px;
+    border-radius:8px;
+    border:1px solid #cfe7ff;
+    font-family:monospace;
+    white-space:pre;
+  }
+  #wordLine span{
+    display:inline-block;
+    min-width:20px;
+    border-bottom:3px solid #0d4c80;
+    margin:0 5px;
+    padding:3px;
+    font-size:22px;
+    font-weight:700;
+    color:var(--blue-5);
+    text-align:center;
+  }
+
+  /* EMBARALHAR */
+  #answerLine{
+    min-height:44px;
+    background:#dff0ff;
+    padding:10px;
+    border-radius:8px;
+    margin-bottom:12px;
+    font-size:18px;
+    font-weight:700;
+    color:var(--blue-5);
+  }
+  #wordsArea{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;}
+  .wordBtn{
+    background:var(--blue-4);
+    color:white;
+    border-radius:8px;
+    padding:8px 12px;
+    border:none;
+    cursor:pointer;
+    font-weight:700;
+  }
+
+  /* MEMÓRIA */
+  .memory-grid{
+    display:grid;
+    grid-template-columns:repeat(6,1fr);
+    gap:10px;
+  }
+  .card{
+    background:var(--blue-4);
+    color:white;
+    height:80px;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-size:16px;
+    font-weight:800;
+    border-radius:8px;
+    cursor:pointer;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<!-- =================== FORCA =================== -->
+<div class="block">
+  <h2>Jogo da Forca</h2>
+
+  <div id="forcaWrap">
+    <div id="scaffold"><pre id="boneco">
+  _______
+ |/      |
+ |
+ |
+ |
+_|_
+    </pre></div>
+
+    <div style="min-width:260px">
+      <div id="wordLine"></div>
+
+      <input id="inputLetter" maxlength="1" placeholder="Letra" style="padding:8px;border-radius:6px;border:1px solid #bfe0ff;">
+      <button id="btnTry">Tentar</button>
+      <button id="btnNew" class="secondary">Nova Palavra</button>
+
+      <div id="statusForca" style="margin-top:12px;font-weight:700;color:var(--blue-5)"></div>
+    </div>
+  </div>
+</div>
+
+<!-- =================== EMBARALHAR PALAVRAS =================== -->
+<div class="block">
+  <h2>Organize a Frase</h2>
+
+  <div id="answerLine"></div>
+  <div id="wordsArea"></div>
+
+  <div style="text-align:center;margin-top:12px">
+    <button id="btnCheckPhrase">Verificar</button>
+    <button id="btnResetPhrase" class="secondary">Resetar</button>
+    <span id="phraseMsg" style="margin-left:12px;font-weight:700;color:var(--blue-5)"></span>
+  </div>
+</div>
+
+<!-- =================== MEMÓRIA =================== -->
+<div class="block">
+  <h2>Jogo da Memória</h2>
+
+  <div style="text-align:center;margin-bottom:12px">
+    <button id="btnResetMemory" class="secondary">Reiniciar Memória</button>
+  </div>
+
+  <div class="memory-grid" id="memoryGrid"></div>
+  <div id="memoryMsg" style="margin-top:12px;text-align:center;font-weight:700;color:var(--blue-5)"></div>
+</div>
+
+</div>
+
+<script>
+/* ================= FORCA ================= */
+const words = ["montanha","cachorro","floresta","programar","brinquedo","alegria"];
+let secret="", revealed=[], mistakes=0;
+
+const hang = [
+`  _______
+ |/      |
+ |
+ |
+ |
+_|_`,
+`  _______
+ |/      |
+ |     ( )
+ |
+ |
+_|_`,
+`  _______
+ |/      |
+ |     ( )
+ |      |
+ |
+_|_`,
+`  _______
+ |/      |
+ |     ( )
+ |     \\|
+ |
+_|_`,
+`  _______
+ |/      |
+ |     ( )
+ |     \\|/
+ |
+_|_`,
+`  _______
+ |/      |
+ |     ( )
+ |     \\|/
+ |     /
+_|_`,
+`  _______
+ |/      |
+ |     ( )
+ |     \\|/
+ |     / \\
+_|_`
+];
+
+function newForca(){
+  secret = words[Math.floor(Math.random()*words.length)];
+  revealed = Array(secret.length).fill("_");
+  mistakes=0;
+  updateForca();
+}
+function updateForca(){
+  document.getElementById("boneco").innerText = hang[mistakes];
+  document.getElementById("wordLine").innerHTML =
+    revealed.map(c => `<span>${c=="_"?"":c.toUpperCase()}</span>`).join("");
+
+  if(mistakes===6){
+    document.getElementById("statusForca").innerText =
+      "Você perdeu! A palavra era: " + secret.toUpperCase();
+  } else if(!revealed.includes("_")){
+    document.getElementById("statusForca").innerText = "🎉 Você venceu!";
+  } else {
+    document.getElementById("statusForca").innerText = "";
+  }
+}
+document.getElementById("btnTry").onclick=function(){
+  let l=document.getElementById("inputLetter").value.toLowerCase();
+  document.getElementById("inputLetter").value="";
+  if(!l)return;
+
+  if(secret.includes(l)){
+    for(let i=0;i<secret.length;i++) if(secret[i]==l) revealed[i]=l;
+  } else mistakes++;
+
+  updateForca();
+};
+document.getElementById("btnNew").onclick=newForca;
+newForca();
+
+/* =============== EMBARALHAR PALAVRAS (SEM SELEÇÃO DE FRASE) ================= */
+const phrase = "joão foi ao mercado comprar pão";  // frase única
+
+let wordsList = [], chosen = [];
+const wordsArea = document.getElementById("wordsArea");
+
+function loadPhrase(){
+  chosen = [];
+  document.getElementById("phraseMsg").innerText = "";
+  document.getElementById("answerLine").innerText = "";
+  wordsList = phrase.split(" ").sort(()=>Math.random() - 0.5);
+  renderWords();
+}
+
+function renderWords(){
+  wordsArea.innerHTML = "";
+  wordsList.forEach(w => {
+    const b = document.createElement("button");
+    b.className = "wordBtn";
+    b.innerText = w;
+    b.onclick = () => selectWord(w, b);
+    wordsArea.appendChild(b);
+  });
+}
+
+function selectWord(word,btn){
+  chosen.push(word);
+  document.getElementById("answerLine").innerText = chosen.join(" ");
+  btn.style.visibility = "hidden";
+}
+
+document.getElementById("btnCheckPhrase").onclick=function(){
+  if(chosen.join(" ")===phrase){
+    document.getElementById("phraseMsg").innerText="🎉 Correto!";
+  } else {
+    document.getElementById("phraseMsg").innerText="❌ Tente novamente.";
+  }
+};
+document.getElementById("btnResetPhrase").onclick=loadPhrase;
+loadPhrase();
+
+/* ================= MEMÓRIA ================= */
+const memoryWords = ["sol","lua","mesa","carro","rio","gato","fogo","pão","bola","casa","céu","peixe"];
+let memoryGrid=document.getElementById("memoryGrid");
+
+function startMemory(){
+  memoryGrid.innerHTML="";
+  document.getElementById("memoryMsg").innerText="";
+
+  let deck=[...memoryWords,...memoryWords].sort(()=>Math.random()-0.5);
+
+  let first=null, lock=false, pairs=0;
+
+  deck.forEach((txt,i)=>{
+    const card=document.createElement("div");
+    card.className="card";
+    card.innerText="?";
+
+    card.onclick=function(){
+      if(lock || card.innerText!="?")return;
+      card.innerText=txt; card.style.background="#4a8fe0";
+
+      if(!first){
+        first={card,txt};
+      } else {
+        if(first.txt===txt){
+          pairs++;
+          first=null;
+          if(pairs===memoryWords.length){
+            document.getElementById("memoryMsg").innerText="🎉 Todos os pares encontrados!";
+          }
+        } else {
+          lock=true;
+          setTimeout(()=>{
+            card.innerText="?"; card.style.background="var(--blue-4)";
+            first.card.innerText="?"; first.card.style.background="var(--blue-4)";
+            first=null; lock=false;
+          },700);
+        }
+      }
+    };
+
+    memoryGrid.appendChild(card);
+  });
+}
+document.getElementById("btnResetMemory").onclick=startMemory;
+startMemory();
+</script>
+</body>
+</html>
